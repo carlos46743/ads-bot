@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ads Bot - Ver Anúncio</title>
+    <script src="//libtl.com/sdk.js" data-zone="11250210" data-sdk="show_11250210"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            text-align: center;
+        }
+        .container { max-width: 400px; width: 100%; }
+        .logo { font-size: 64px; margin-bottom: 20px; }
+        h1 { font-size: 24px; margin-bottom: 8px; color: #e94560; }
+        p { color: #a0a0b8; margin-bottom: 24px; font-size: 14px; line-height: 1.5; }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+            margin-bottom: 12px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background: linear-gradient(135deg, #e94560, #c23152); color: #fff; }
+        .btn-pop { background: linear-gradient(135deg, #6c5ce7, #4834d4); color: #fff; }
+        .btn-secondary { background: #16213e; color: #e94560; border: 1px solid #e94560; }
+        .status {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+        }
+        .status.success { display: block; background: #1b4332; color: #52b788; }
+        .status.error { display: block; background: #3d1a1a; color: #e74c3c; }
+        .status.loading { display: block; background: #1a2744; color: #6ea8fe; }
+        .status.info { display: block; background: #1a2744; color: #6ea8fe; }
+        .counter { margin-top: 20px; color: #6c6c8a; font-size: 13px; }
+        .reward-info {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .reward-info .label { color: #a0a0b8; font-size: 12px; text-transform: uppercase; }
+        .reward-info .value { color: #e94560; font-size: 24px; font-weight: 700; margin-top: 4px; }
+        .divider {
+            border: none;
+            border-top: 1px solid #2a2a4a;
+            margin: 20px 0;
+        }
+        .format-label { color: #6c6c8a; font-size: 12px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">📺</div>
+        <h1>Anúncios</h1>
+        <p>Escolha um formato de anúncio para ganhar recompensas</p>
+
+        <div class="reward-info">
+            <div class="label">Recompensa por anúncio</div>
+            <div class="value" id="rewardValue">Carregando...</div>
+        </div>
+
+        <div class="format-label">— Formatos Disponíveis —</div>
+
+        <button class="btn btn-primary" id="watchAdBtn" onclick="watchInterstitial()">
+            📺 Intersticial Recompensado
+        </button>
+
+        <button class="btn btn-pop" id="watchPopupBtn" onclick="watchPopup()">
+            🆕 Pop-up Premiado
+        </button>
+
+        <div class="reward-info" style="margin-top:20px; border: 1px solid #2a2a4a;">
+            <div class="label">🤖 Intersticial no App</div>
+            <div style="color:#6ea8fe; font-size:13px; margin-top:8px;">
+                Automático: 2 anúncios a cada 6 min
+            </div>
+        </div>
+
+        <hr class="divider">
+
+        <button class="btn btn-secondary" onclick="closeApp()">
+            🔙 Voltar
+        </button>
+
+        <div id="status" class="status"></div>
+        <div class="counter" id="counter"></div>
+    </div>
+
+    <script>
+        const tg = window.Telegram ? window.Telegram.WebApp : null;
+        let adCompleted = false;
+
+        function init() {
+            if (tg) {
+                tg.expand();
+                tg.ready();
+            }
+            const params = new URLSearchParams(window.location.search);
+            const reward = params.get('reward') || '0.001 USDT';
+            document.getElementById('rewardValue').textContent = reward;
+            const adsToday = params.get('ads_today') || '0';
+            const maxAds = params.get('max_ads') || '50';
+            document.getElementById('counter').textContent = `📊 Hoje: ${adsToday}/${maxAds}`;
+            preloadAd();
+        }
+
+        function preloadAd() {
+            if (typeof show_11250210 !== 'function') {
+                setTimeout(preloadAd, 500);
+                return;
+            }
+            show_11250210({ type: 'preload' }).catch(function () {});
+            initInApp();
+        }
+
+        function initInApp() {
+            show_11250210({
+                type: 'inApp',
+                inAppSettings: {
+                    frequency: 2,
+                    capping: 0.1,
+                    interval: 30,
+                    timeout: 5,
+                    everyPage: false
+                }
+            }).catch(function () {});
+        }
+
+        function waitForSDK() {
+            return new Promise(function (resolve) {
+                function check() {
+                    if (typeof show_11250210 === 'function') {
+                        resolve();
+                    } else {
+                        setTimeout(check, 200);
+                    }
+                }
+                check();
+            });
+        }
+
+        async function watchInterstitial() {
+            var btn = document.getElementById('watchAdBtn');
+            if (btn.disabled) return;
+            btn.disabled = true;
+            btn.textContent = '⏳ Carregando...';
+            setStatus('loading', 'Carregando anúncio intersticial...');
+
+            try {
+                await waitForSDK();
+                var result = await show_11250210('end');
+                adCompleted = true;
+                setStatus('success', '✅ Anúncio completo! Recompensa concedida!');
+                btn.textContent = '✅ Completo!';
+                notifyBot();
+            } catch (e) {
+                setStatus('error', '❌ Anúncio indisponível. Tente novamente.');
+                btn.disabled = false;
+                btn.textContent = '📺 Intersticial Recompensado';
+            }
+        }
+
+        async function watchPopup() {
+            var btn = document.getElementById('watchPopupBtn');
+            if (btn.disabled) return;
+            btn.disabled = true;
+            btn.textContent = '⏳ Abrindo pop-up...';
+            setStatus('info', 'Abrindo pop-up premiado...');
+
+            try {
+                await waitForSDK();
+                var result = await show_11250210('pop');
+                adCompleted = true;
+                setStatus('success', '✅ Pop-up completo! Recompensa concedida!');
+                btn.textContent = '✅ Completo!';
+                notifyBot();
+            } catch (e) {
+                setStatus('error', '❌ Pop-up indisponível. Tente novamente.');
+                btn.disabled = false;
+                btn.textContent = '🆕 Pop-up Premiado';
+            }
+        }
+
+        function notifyBot() {
+            if (tg) {
+                tg.sendData(JSON.stringify({
+                    action: 'ad_completed',
+                    timestamp: Date.now()
+                }));
+            }
+        }
+
+        function closeApp() {
+            if (tg) {
+                tg.sendData(JSON.stringify({ action: 'close' }));
+                tg.close();
+            }
+        }
+
+        function setStatus(type, message) {
+            var el = document.getElementById('status');
+            el.className = 'status ' + type;
+            el.textContent = message;
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
