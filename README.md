@@ -23,11 +23,11 @@ Bot do Telegram que paga usuários em USDT por assistir anúncios via Mini App.
    ```
    BOT_TOKEN=seu_token_do_botfather
    ADMIN_ID=seu_id_telegram
-   MINI_APP_URL=https://carlos46743.github.io/ads-bot/monetag_app.html
+   MINI_APP_URL=https://ClubeDoTermux.github.io/ads-bot/monetag_app.html
    ```
 
 2. Configure o bot no @BotFather:
-   - `/mybots` → seu bot → Bot Settings → Domain → `carlos46743.github.io`
+   - `/mybots` → seu bot → Bot Settings → Domain → `ClubeDoTermux.github.io`
    - Menu Button → URL do Mini App
 
 3. Instale dependências:
